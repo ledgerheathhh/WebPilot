@@ -1,0 +1,19 @@
+# Chrome Extension specific
+*.zip
+*.crx
+
+# Node.js
+node_modules/
+npm-debug.log
+yarn-debug.log
+.pnpm-debug.log
+
+# macOS
+.DS_Store
+
+# VSCode
+.vscode/
+
+# API Keys (if stored locally, though we use chrome.storage.sync)
+.env
+.env.*

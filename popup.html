@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>AI Assistant</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      width: 300px;
+      padding: 10px;
+    }
+    #api-key-section {
+      margin-bottom: 15px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #eee;
+    }
+    #api-key-input {
+      width: calc(100% - 70px);
+      padding: 5px;
+      margin-right: 5px;
+    }
+    #save-api-key {
+      padding: 5px 10px;
+    }
+    #result {
+      margin-top: 10px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      background-color: #f9f9f9;
+      border: 1px solid #ddd;
+      padding: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .loading {
+      color: #555;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <h1>AI Assistant</h1>
+  <div id="api-key-section">
+    <label for="api-key-input">API Key:</label>
+    <input type="password" id="api-key-input" placeholder="Enter your API Key">
+    <button id="save-api-key">Save</button>
+  </div>
+  <div id="result">等待分析中...</div>
+  <script src="popup.js"></script>
+</body>
+</html>
