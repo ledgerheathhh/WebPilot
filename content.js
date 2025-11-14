@@ -188,8 +188,28 @@
           animation: spin 1s linear infinite;
           margin-bottom: 20px;
         "></div>
-        <div>正在分析中...</div>
+        <div>正在分析中<span class="ellipsis"><span>.</span><span>.</span><span>.</span></span></div>
       `;
+      // Add keyframes for ellipsis animation
+      if (!document.getElementById('ai-assistant-ellipsis-keyframes')) {
+        const style = document.createElement('style');
+        style.id = 'ai-assistant-ellipsis-keyframes';
+        style.textContent = `
+          @keyframes dot-fade {
+            0%, 20% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+          }
+          .ellipsis span {
+            opacity: 0;
+            animation: dot-fade 1.5s infinite;
+          }
+          .ellipsis span:nth-child(1) { animation-delay: 0s; }
+          .ellipsis span:nth-child(2) { animation-delay: 0.5s; }
+          .ellipsis span:nth-child(3) { animation-delay: 1s; }
+        `;
+        document.head.appendChild(style);
+      }
       // Add keyframes directly to the document head to ensure it's parsed
       if (!document.getElementById('ai-assistant-keyframes')) {
         const style = document.createElement('style');
@@ -222,8 +242,14 @@
   // 监听来自 background 脚本的消息
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === "capturePageContent") {
-      // 捕获当前网页的可见内容
-      const pageContent = document.body.innerText; // 简单示例，可以根据需要进行更复杂的DOM遍历
+      let pageContent;
+      if (message.analysisType === 'selection' && message.content) {
+        pageContent = message.content; // 使用选中的文本
+        chrome.runtime.sendMessage({ type: "debug", data: `捕获选中文字内容，长度: ${pageContent.length}` });
+      } else {
+        pageContent = document.body.innerText; // 捕获整个网页的可见内容
+        chrome.runtime.sendMessage({ type: "debug", data: `捕获整个页面内容，长度: ${pageContent.length}` });
+      }
       chrome.runtime.sendMessage({ type: "pageContent", data: pageContent });
       sendResponse({ status: "content captured" });
     } else if (message.type === "executeActions") {

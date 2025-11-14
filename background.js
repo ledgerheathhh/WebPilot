@@ -14,39 +14,56 @@ chrome.runtime.onInstalled.addListener(() => {
     title: "使用AI灵犀助手分析当前页面",
     contexts: ["page"]
   });
+  chrome.contextMenus.create({
+    id: "analyzeSelection",
+    title: "使用AI灵犀助手分析选中文字",
+    contexts: ["selection"]
+  });
 });
 
 // 监听右键菜单点击事件
 chrome.contextMenus.onClicked.addListener((info, tab) => {
+  let contentToAnalyze = '';
+  let analysisType = '';
+
   if (info.menuItemId === "analyzePage") {
-    chrome.runtime.sendMessage({ type: 'debug', data: '右键菜单点击事件触发。' });
-
-    // 检查是否是 chrome:// URL
-    if (tab.url && tab.url.startsWith('chrome://')) {
-      chrome.tabs.sendMessage(tab.id, { type: 'displayErrorInModal', data: '无法在 Chrome 内部页面上运行AI分析。请在普通网页上使用。' });
-      return;
-    }
-
-    // 标记此 tab 正在等待 content script 准备就绪
-    pendingTabs.add(tab.id);
-    chrome.runtime.sendMessage({ type: 'debug', data: `正在注入 content.js 到 Tab ID: ${tab.id}` });
-
-    // 注入内容脚本
-    chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      files: ['content.js']
-    }, (injectionResults) => {
-      if (chrome.runtime.lastError) {
-        const errorMessage = `脚本注入失败: ${chrome.runtime.lastError.message}`;
-        console.error(errorMessage);
-        chrome.tabs.sendMessage(tab.id, { type: 'displayErrorInModal', data: errorMessage });
-        pendingTabs.delete(tab.id); // 移除等待状态
-      } else {
-        chrome.runtime.sendMessage({ type: 'debug', data: `content.js 注入成功到 Tab ID: ${tab.id}` });
-      }
-      // 实际的消息发送将在 contentScriptReady 消息中处理
-    });
+    analysisType = 'page';
+    chrome.runtime.sendMessage({ type: 'debug', data: '右键菜单点击事件触发：分析整个页面。' });
+  } else if (info.menuItemId === "analyzeSelection") {
+    analysisType = 'selection';
+    contentToAnalyze = info.selectionText;
+    chrome.runtime.sendMessage({ type: 'debug', data: '右键菜单点击事件触发：分析选中文字。' });
+  } else {
+    return; // Not our menu item
   }
+
+  // 检查是否是 chrome:// URL
+  if (tab.url && tab.url.startsWith('chrome://')) {
+    chrome.tabs.sendMessage(tab.id, { type: 'displayErrorInModal', data: '无法在 Chrome 内部页面上运行AI分析。请在普通网页上使用。' });
+    return;
+  }
+
+  // 标记此 tab 正在等待 content script 准备就绪
+  pendingTabs.add(tab.id);
+  chrome.runtime.sendMessage({ type: 'debug', data: `正在注入 content.js 到 Tab ID: ${tab.id}` });
+
+  // 注入内容脚本
+  chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    files: ['content.js']
+  }, (injectionResults) => {
+    if (chrome.runtime.lastError) {
+      const errorMessage = `脚本注入失败: ${chrome.runtime.lastError.message}`;
+      console.error(errorMessage);
+      chrome.tabs.sendMessage(tab.id, { type: 'displayErrorInModal', data: errorMessage });
+      pendingTabs.delete(tab.id); // 移除等待状态
+    } else {
+      chrome.runtime.sendMessage({ type: 'debug', data: `content.js 注入成功到 Tab ID: ${tab.id}` });
+      // 实际的消息发送将在 contentScriptReady 消息中处理
+      // 传递分析类型和内容
+      chrome.tabs.sendMessage(tab.id, { type: "capturePageContent", analysisType: analysisType, content: contentToAnalyze });
+    }
+  });
 });
 
 // 监听来自内容脚本的消息
@@ -70,8 +87,8 @@ chrome.runtime.onMessage.addListener(async (message, sender, sendResponse) => { 
     chrome.tabs.sendMessage(sender.tab.id, { type: 'displayLoadingInModal', data: '正在模拟分析页面内容...' });
     chrome.runtime.sendMessage({ type: 'debug', data: '正在模拟调用大模型API。' });
 
-    // 模拟延迟
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    // 模拟延迟 (减少到 1 秒)
+    await new Promise(resolve => setTimeout(resolve, 1000));
 
     const mockAnalysisResult = `水调歌头·明月几时有
     
